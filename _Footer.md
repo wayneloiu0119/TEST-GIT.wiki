@@ -38,25 +38,32 @@ import com.igsapp.wibc.dataobj.Context.ResponseContext;
  * </pre>
  * 
  */
-@SuppressWarnings("rawtypes") //rawtypes unchecked
-public class XX_ZX0100 {    
-    
+@SuppressWarnings("rawtypes")
+//rawtypes unchecked
+public class XX_ZX0100 {
+
     private static final String SQL_query_001 = "com.cathay.xx.zx.module.XX_ZX0100.SQL_query_001";
+
+    private static final String SQL_insert_001 = "com.cathay.xx.zx.module.XX_ZX0100.SQL_insert_001";
+
+    private static final String SQL_update_001 = "com.cathay.xx.zx.module.XX_ZX0100.SQL_update_001";
+
+    private static final String SQL_delete_001 = "com.cathay.xx.zx.module.XX_ZX0100.SQL_delete_001";
 
     /**
      * 查詢員工基本資料
      * @param reqMap 
      * @return 員工基本資料檔
      * @throws ModuleException 
-     */   
-   
+     */
+
     public List<Map> query(Map reqMap) throws ModuleException {
         // 根據 reqMap 的員工編號與單位代號為查詢條件 
         // 若查詢條件資料為空，不當作查詢條件，若單位代號有值，使用LIKE 模糊查詢
 
         String EMP_ID = MapUtils.getString(reqMap, "EMP_ID");
         String DIV_NO = MapUtils.getString(reqMap, "DIV_NO");
-        
+
         DataSet ds = Transaction.getDataSet();
         if (StringUtils.isNotEmpty(EMP_ID)) {
             ds.setField("EMP_ID", EMP_ID);
@@ -74,6 +81,7 @@ public class XX_ZX0100 {
 
         return rtnList;
     }
+
     /**
      * 退回
      * @param vo 員工檔
@@ -92,7 +100,7 @@ public class XX_ZX0100 {
         vo.setOP_STATUS(10);
         VOTool.update(vo);
     }
-    
+
     /**
      * 新增人員基本資料
      * @param reqMap
@@ -142,9 +150,94 @@ public class XX_ZX0100 {
         ds.setField("FLOW_NO", FLOW_NO);
 
         // 將資料新增至 員工基本資料檔 DBXX.DTXXTP01
-       // DBUtil.executeUpdate(ds, SQL_insert_001);
+        DBUtil.executeUpdate(ds, SQL_insert_001);
 
     }
+
+    /**
+     * 修改人員基本資料
+     * @param reqMap
+     * @param user
+     * @throws ModuleException
+     */
+    public void update(Map reqMap, UserObject user) throws ModuleException {
+
+        // 針對傳入參數進行檢核
+        ErrorInputException eie = null;
+        if (reqMap == null || reqMap.isEmpty()) {
+            eie = getEie(eie, "傳入參數不可為空");
+        }
+        if (user == null) {
+            eie = getEie(eie, "使用者資訊不可為空");
+        }
+        if (eie != null) {
+            throw eie;
+        }
+        
+        String EMP_ID = MapUtils.getString(reqMap, "EMP_ID");
+        if (StringUtils.isBlank(EMP_ID)) {
+            eie = getEie(eie, "人員ID不可為空");
+        }
+        String BIRTHDAY = MapUtils.getString(reqMap, "BIRTHDAY");
+        if (StringUtils.isNotBlank(BIRTHDAY) && !DATE.isDate(BIRTHDAY)) {
+            eie = getEie(eie, "生日日期格式有誤");
+        } else if (StringUtils.isBlank(BIRTHDAY)) {
+            BIRTHDAY = null;
+        }
+        if (eie != null) {
+            throw eie;
+        }
+        String USER_ID = user.getEmpID();
+    
+        DataSet ds = Transaction.getDataSet();
+
+        ds.setField("EMP_ID", EMP_ID);
+        ds.setField("DIV_NO", reqMap.get("DIV_NO"));
+        ds.setField("EMP_NAME", reqMap.get("EMP_NAME"));
+        ds.setField("BIRTHDAY", BIRTHDAY);
+        ds.setField("POSITION", reqMap.get("POSITION"));
+        ds.setField("UPDT_ID", USER_ID);
+        ds.setField("UPDT_DATE", DATE.currentTime());
+        ds.setField("OP_STATUS", 10);
+        //ds.setField("FLOW_NO", FLOW_NO);
+
+        // 修改員工基本資料檔 DBXX.DTXXTP01
+        DBUtil.executeUpdate(ds, SQL_update_001);
+
+    }
+
+    /**
+     * 刪除人員基本資料
+     * @param reqMap
+     * @throws ModuleException
+     */
+    public void delete(Map reqMap) throws ModuleException {
+        
+     // 針對傳入參數進行檢核
+        ErrorInputException eie = null;
+        if (reqMap == null || reqMap.isEmpty()) {
+            eie = getEie(eie, "傳入參數不可為空");
+        }
+        if (eie != null) {
+            throw eie;
+        }
+        
+        String EMP_ID = MapUtils.getString(reqMap, "EMP_ID");
+        if (StringUtils.isBlank(EMP_ID)) {
+            eie = getEie(eie, "人員ID不可為空");
+        }
+        if (eie != null) {
+            throw eie;
+        }
+        
+        DataSet ds = Transaction.getDataSet();
+
+        ds.setField("EMP_ID", EMP_ID);
+
+        // 刪除員工基本資料檔 DBXX.DTXXTP01
+        DBUtil.executeUpdate(ds, SQL_delete_001);
+    }
+    
     /**
      * 取得EIE實體
      * @param eie
@@ -158,4 +251,5 @@ public class XX_ZX0100 {
         eie.appendMessage(ErrorMsg);
         return eie;
     }
+
 }
