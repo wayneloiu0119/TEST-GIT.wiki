@@ -1,224 +1,162 @@
-  /**
-	 * method 6: 逐筆處理
-	 * 
-	 * @param
-	 * @return
-	 * @throws Exception
-	 * 
-	 */
-	private void doProcess() throws Exception {
-
-		doQuery();
-		int count = 0;
-
-		// 存出檔案：格式化日期
-		Date date = new Date();
-		SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
-		String today = sdf.format(date);		
-		// 存到新檔，依 SPEC 給檔名
-		File file = new File(
-				"D:\\practice_view\\XX_SRC\\XXWeb\\JavaSource\\com\\cathay\\xx\\tp\\bak\\人員檔備份_"
-						+ today + ".txt");
-		file.createNewFile();
-		FileWriter fw = new FileWriter(file);
-		fw.write("txt file starts : \r\n");
-
-		if (getInputCount() > 0) {
-
-			countManager.addCountNumber(INPUT_COUNT, getInputCount());
-			// 3. 分批執行 & 逐筆處理資料。fetchData(bqds)表示全部共有幾批, goNext() 表示執行下一批
-			try {
-				// 3-1.
-				buds = getBatchUpdateDataSet();
-				buds.preparedBatch(SQL_INSERT_001);
-
-				// 3-2. 分批取得，逐筆處理資料
-				for (prepareFetch(); fetchData(bqds); goNext()) {
-
-					log.fatal("=================== INSERT_START_TIME = "
-							+ DATE.getDBTimeStamp());
-					// 分批交易開始
-					buds.beginTransaction();
-					try {
-						// 逐筆處理
-						while (bqds.next()) {
-
-							// 1. 取得資料
-							Object EMP_ID = bqds.getField("EMP_ID");
-							Object EMP_NAME = bqds.getField("EMP_NAME");
-							Object DIV_NO = bqds.getField("DIV_NO");
-							Object BIRTHDAY = bqds.getField("BIRTHDAY");
-							Object POSITION = bqds.getField("POSITION");
-							Object UPDT_ID = bqds.getField("UPDT_ID");
-							Object UPDT_DATE = bqds.getField("UPDT_DATE");
-							Object OP_STATUS = bqds.getField("OP_STATUS");
-							Object FLOW_NO = bqds.getField("FLOW_NO");
-
-							
-							// BIRTHDAY 型別 java.sql.Date, 格式 yyyy-mm-dd
-							// String s_birthday =
-							// ObjectUtils.toString(bqds.getField("BIRTHDAY"));
-							// SimpleDateFormat sdf = new
-							// SimpleDateFormat("yyyy-MM-dd");
-							// java.util.Date d_birthday =
-							// sdf.parse(s_birthday);
-							// java.sql.Date BIRTHDAY = new
-							// java.sql.Date(d_birthday.getTime());
-//							System.out.println("TYPE of BIRTHDAY : "
-//									+ BIRTHDAY);
-
-							// String POSITION =
-							// ObjectUtils.toString(bqds.getField("POSITION"));
-							// String UPDT_ID =
-							// ObjectUtils.toString(bqds.getField("UPDT_ID"));
-
-							// UPDT_DATE 型別 Timestamp (轉換 OK)
-							// String updt_date =
-							// ObjectUtils.toString(bqds.getField("UPDT_DATE"));
-							// SimpleDateFormat sdf2 = new
-							// SimpleDateFormat("yyyy-MM-dd hh:mm:ss.SSSSSS");
-							// Date parseUpdtDate = sdf2.parse(updt_date);
-							// Timestamp UPDT_DATE = new
-							// java.sql.Timestamp(parseUpdtDate.getTime());
-//							System.out.println("TYPE of UPDT_DATE : "
-//									+ UPDT_DATE);
-
-							// OP_STATUS 型別 Int
-							// String opStatus =
-							// ObjectUtils.toString(bqds.getField("OP_STATUS"));
-							// int OP_STATUS = Integer.parseInt(opStatus);
-
-							// String FLOW_NO =
-							// ObjectUtils.toString(bqds.getField("FLOW_NO"));
-
-							buds.setField("EMP_ID", EMP_ID);
-							buds.setField("EMP_NAME", EMP_NAME);
-							buds.setField("DIV_NO", DIV_NO);
-							buds.setField("BIRTHDAY", BIRTHDAY);
-							buds.setField("POSITION", POSITION);
-							buds.setField("UPDT_ID", UPDT_ID);
-							buds.setField("UPDT_DATE", UPDT_DATE);
-							buds.setField("OP_STATUS", OP_STATUS);
-							buds.setField("FLOW_NO", FLOW_NO);
-
-							System.out
-									.println("================ buds is here :  =====================");
-							System.out.println("buds : " + buds);
-							System.out.println("buds.getField(0, EMP_ID) : "
-									+ buds.getField(0, EMP_ID));// buds第 0筆的
-																// EMP_ID資料
-																// console 會跑
-																// java.lang.NullPointerException
-							System.out
-									.println("================ buds is end =====================");
-
-							// 2. 整筆資料加入 DTXXTP01_BAK (Line 338 ~ 346 檢查有資料， OK)
-							buds.addBatch();
-							count += 1;
-							System.out
-									.println("Now we have " + count + " data");
-							System.out
-									.println("======================>>>>>>>>>>>>>>>");
-							System.out
-									.println("buds - buds.getDataSetDatas() : "
-											+ buds.getDataSetDatas());
-							System.out.println("buds - buds.getBatchCount() : "
-									+ buds.getBatchCount());
-							System.out
-									.println("buds - buds.getBatchMapsArray() : "
-											+ buds.getBatchMapsArray());
-							System.out
-									.println("======================>>>>>>>>>>>>>>>");
-							// 可以拿出 buds 第 0 項的整個資料
-							System.out
-									.println("buds.getBatchMapsArray().get(0) : "
-											+ buds.getBatchMapsArray().get(0));
-							System.out
-									.println("======================>>>>>>>>>>>>>>>");
-						}
-
-						// 逐筆處理完之後，批次執行(呼叫另一個方法)
-						int[] result = executeBatchByBatchUpdateDataSet(buds);
-						System.out
-								.println("buds.getBatchCount() @executeBatchByBatchUpdateDataSet : "
-										+ buds.getBatchCount());
-						System.out
-								.println(">>>>>>>>>>>>>>>>>>>>>>>>>>><<<<<<<<<<<<<<<<<<<<<<<<<<<<<<");
-						System.out.println("Write batches into txt file.");
-						fw.write("batch: " + count + "\r\n");
-						for (int i = 0; i < buds.getBatchCount(); i++) {
-							String oneLineInfo = buds.getBatchMapsArray()
-									.get(i).toString();
-							oneLineInfo = oneLineInfo.substring(1,
-									oneLineInfo.length() - 1);
-							fw.write("i = " + i + ": \t");
-							fw.write(oneLineInfo);
-							fw.write("\r\n");
-						}
-
-						// 分批交易結束
-						buds.endTransaction();
-
-						// 取出輸出件數
-						int outputCount = result[0];
-						int errorCount = result[1];
-						countManager.addCountNumber(OUTPUT_COUNT, outputCount);
-						System.out
-								.println("======================>>>>>>>>>>>>>>>");
-						System.out.println("outputCount = result[0] : "
-								+ outputCount);
-						System.out.println("errorCount = result[1] : "
-								+ errorCount);
-
-					} catch (Exception e) {
-						// 4. 錯誤處理
-						// 若分批執行過成中，發生異常 => 回復整批的作業
-						buds.rollbackTransaction();
-						// 設定回傳的訊息
-						// memo 要顯示 "人員 ID：EMP_ID"
-						String memo = "資料備份失敗";
-						String EMP_ID = ObjectUtils.toString(bqds
-								.getField("EMP_ID"));
-						String errEMP_ID = "人員 ID: " + EMP_ID;
-						log.fatal(memo, e);
-						setExitCode(ERROR);
-						// errorLog.addErrorLog(memo, e);
-						errorLog.addErrorLog(memo, errEMP_ID);
-						// 終止程式
-						throw e;
-
-					} finally {
-						// 5. 最後要執行的步驟
-						// 寫出錯誤件數記錄，每一批執行一次
-						int errorCount = errorLog
-								.getErrorCountAndWriteErrorMessage();
-						// 記錄錯誤件數
-						countManager.addCountNumber(ERROR_COUNT, errorCount);
-						System.out
-								.println("countManager.getCountNumber(ERROR_COUNT) : "
-										+ countManager
-												.getCountNumber(ERROR_COUNT));
-					}
-
-					log.fatal("=================== INSERT_END_TIME = "
-							+ DATE.getDBTimeStamp());
-
-				}// for loop end
-
-			} catch (DBException dbe) {
-				errorLog.addErrorLog("逐筆處理發生異常", dbe);
-				throw new ModuleException("逐筆處理發生異常", dbe);
-			} finally {
-				System.out.println("prepare to close the txt file.");
-				System.out
-						.println(">>>>>>>>>>>>>>>>>>>>>>>>>>><<<<<<<<<<<<<<<<<<<<<<<<<<<<<<");
-				fw.flush();
-				fw.close();
-				System.out.println("fw.flush()");
-				System.out.println("fw.close()");
-				System.out
-						.println(">>>>>>>>>>>>>>>>>>>>>>>>>>><<<<<<<<<<<<<<<<<<<<<<<<<<<<<<");
-			}
-
-		}
-	}
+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
